@@ -88,6 +88,8 @@ const setup = ({
   isAuthorLoading = false,
   isPublic = false,
   isReadOnly = false,
+  canWritePublicPdf = false,
+  isPublicPdfGrantPending = false,
   driveId = null,
   sharing = null,
   isInIntent = false,
@@ -121,6 +123,8 @@ const setup = ({
     setIsEditorReady: jest.fn(),
     isPublic,
     isReadOnly,
+    canWritePublicPdf,
+    isPublicPdfGrantPending,
     username: undefined,
     isFromSharing: false,
     editorMode: 'edit',
@@ -362,6 +366,66 @@ describe('useConfig', () => {
     await waitFor(() => expect(result.current.config).toBeDefined())
 
     expect(result.current.config.docEditorConfig.editorConfig.mode).toBe('view')
+  })
+
+  it.each([
+    ['edit', true],
+    ['view', false]
+  ])(
+    'prepares the public PDF session in %s mode only after the grant resolves',
+    async (mode, canWrite) => {
+      flag.mockImplementation(
+        name => name === 'drive.onlyoffice.pdf-editing.enabled'
+      )
+      const { result, rerender } = setup({
+        data: pdfOfficeDoc,
+        isPublic: true,
+        isPublicPdfGrantPending: true
+      })
+      expect(result.current.config).toBeUndefined()
+
+      useOnlyOfficeContext.mockReturnValue({
+        ...useOnlyOfficeContext(),
+        isPublicPdfGrantPending: false,
+        canWritePublicPdf: canWrite
+      })
+      rerender()
+
+      await waitFor(() =>
+        expect(result.current.config?.docEditorConfig.editorConfig.mode).toBe(
+          mode
+        )
+      )
+    }
+  )
+
+  it('honors a view-only server session even when the public PDF grant allows editing', async () => {
+    flag.mockImplementation(
+      name => name === 'drive.onlyoffice.pdf-editing.enabled'
+    )
+    const { attributes } = pdfOfficeDoc.data
+    const { result } = setup({
+      isPublic: true,
+      canWritePublicPdf: true,
+      data: {
+        data: {
+          ...pdfOfficeDoc.data,
+          attributes: {
+            ...attributes,
+            onlyoffice: {
+              ...attributes.onlyoffice,
+              editorConfig: { mode: 'view' }
+            }
+          }
+        }
+      }
+    })
+
+    await waitFor(() =>
+      expect(result.current.config?.docEditorConfig.editorConfig.mode).toBe(
+        'view'
+      )
+    )
   })
 
   it('selects the viewer without treating disabled Office as an error', async () => {
