@@ -13,6 +13,8 @@ import {
   fetchFileContent,
   trashById
 } from '../helpers/stack'
+import type { DrivePage } from '../pages/DrivePage'
+import { FileViewerPage } from '../pages/FileViewerPage'
 import { PublicLinkPage } from '../pages/PublicLinkPage'
 import { UploadConflictDialogPage } from '../pages/UploadConflictDialogPage'
 
@@ -46,6 +48,22 @@ const lookupOnReplace = async ({
     replace()
   ])
   return new URL(lookup.url()).searchParams.get('Path')
+}
+
+/** Alice opens her file and reads the content the replacement left. */
+const expectAliceSees = async ({
+  alicePage,
+  aliceDrive,
+  name
+}: {
+  alicePage: Page
+  aliceDrive: DrivePage
+  name: string
+}): Promise<void> => {
+  await aliceDrive.row(name).open()
+  const viewer = new FileViewerPage(alicePage)
+  await viewer.waitForOpen()
+  await viewer.expectTextContent('second')
 }
 
 const textFile = (
@@ -112,6 +130,7 @@ test.describe('Paths of a share in a folder of its owner', () => {
     await expect
       .poll(() => fetchFileContent({ instance: ALICE.instance, fileId }))
       .toBe('second')
+    await expectAliceSees({ alicePage, aliceDrive, name })
   })
 
   test('a public link visitor replaces a file', async ({
@@ -153,5 +172,6 @@ test.describe('Paths of a share in a folder of its owner', () => {
     await expect
       .poll(() => fetchFileContent({ instance: ALICE.instance, fileId }))
       .toBe('second')
+    await expectAliceSees({ alicePage, aliceDrive, name })
   })
 })
