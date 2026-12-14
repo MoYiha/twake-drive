@@ -96,7 +96,7 @@ export async function setLinkExpiry(
  * version, is quicker over HTTP than through the upload conflict dialog.
  */
 
-const ROOT_DIR_ID = 'io.cozy.files.root-dir'
+export const ROOT_DIR_ID = 'io.cozy.files.root-dir'
 
 /** `min_delay_between_two_versions` as set for the e2e stack in `e2e/cozy.yml`. */
 const MIN_VERSION_DELAY_MS = 1000

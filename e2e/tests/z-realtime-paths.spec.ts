@@ -22,6 +22,7 @@ import {
   findDriveSharingIdForFile,
   moveAcrossDrive,
   patchFile,
+  ROOT_DIR_ID,
   trashById
 } from '../helpers/stack'
 import type { DrivePage } from '../pages/DrivePage'
@@ -360,7 +361,7 @@ test.describe
     await patchFile({
       instance: ALICE.instance,
       fileId: rootId,
-      attributes: { dir_id: 'io.cozy.files.root-dir' }
+      attributes: { dir_id: ROOT_DIR_ID }
     })
     await reconnected
 
