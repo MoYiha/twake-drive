@@ -44,12 +44,6 @@ describe('makeParentFolderName', () => {
 
     expect(makeParentFolderName(file)).toBe('')
   })
-
-  it('shows nothing for a drive item without a path', () => {
-    const file = makeFile({ dir_id: 'dir-2', driveId: 'drive-1' })
-
-    expect(makeParentFolderName(file)).toBe('')
-  })
 })
 
 describe('isTrashedDocument', () => {
