@@ -1,4 +1,4 @@
-import type { Page, Request } from '@playwright/test'
+import type { Page } from '@playwright/test'
 
 import { USERS } from '../helpers/config'
 import { expect, stamp, test } from '../helpers/fixtures'
@@ -18,15 +18,35 @@ import { UploadConflictDialogPage } from '../pages/UploadConflictDialogPage'
 
 const ALICE = USERS.alice
 
-/** The lookup by path Drive makes to find the file an upload replaces. */
-const waitForLookupByPath = (page: Page): Promise<Request> =>
-  page.waitForRequest(request => {
-    const url = new URL(request.url())
-    return url.pathname.endsWith('/metadata') && url.searchParams.has('Path')
-  })
+const DRIVE_METADATA = /^\/sharings\/drives\/[^/]+\/metadata$/
+const FILES_METADATA = /^\/files\/metadata$/
 
-const lookedUpPath = async (lookup: Promise<Request>): Promise<string | null> =>
-  new URL((await lookup).url()).searchParams.get('Path')
+/** The lookup by path Drive makes to find the file an upload replaces, while
+ * `replace` uploads it and confirms the replacement. */
+const lookupOnReplace = async ({
+  page,
+  endpoint,
+  name,
+  replace
+}: {
+  page: Page
+  endpoint: RegExp
+  name: string
+  replace: () => Promise<void>
+}): Promise<string | null> => {
+  const [lookup] = await Promise.all([
+    page.waitForRequest(request => {
+      const url = new URL(request.url())
+      return (
+        request.method() === 'GET' &&
+        endpoint.test(url.pathname) &&
+        !!url.searchParams.get('Path')?.endsWith(`/${name}`)
+      )
+    }),
+    replace()
+  ])
+  return new URL(lookup.url()).searchParams.get('Path')
+}
 
 const textFile = (
   name: string,
@@ -72,11 +92,17 @@ test.describe('Paths of a share in a folder of its owner', () => {
 
     await openSharedDrive(bobPage, USERS.bob, bobDrive, driveName)
     await bobDrive.row(name).waitVisible()
-    const lookup = waitForLookupByPath(bobPage)
-    await bobDrive.uploadFiles(textFile(name, 'second'))
-    await new UploadConflictDialogPage(bobPage).replace()
+    const lookedUp = await lookupOnReplace({
+      page: bobPage,
+      endpoint: DRIVE_METADATA,
+      name,
+      replace: async () => {
+        await bobDrive.uploadFiles(textFile(name, 'second'))
+        await new UploadConflictDialogPage(bobPage).replace()
+      }
+    })
 
-    expect(await lookedUpPath(lookup)).toBe(`/${driveName}/${name}`)
+    expect(lookedUp).toBe(`/${driveName}/${name}`)
     await expect
       .poll(() => fetchFileContent({ instance: ALICE.instance, fileId }))
       .toBe('second')
@@ -107,11 +133,17 @@ test.describe('Paths of a share in a folder of its owner', () => {
     const visitor = new PublicLinkPage(publicPage)
     await visitor.open(url)
     await expect(visitor.row(name).cell).toBeVisible()
-    const lookup = waitForLookupByPath(publicPage)
-    await visitor.uploadFiles(textFile(name, 'second'))
-    await new UploadConflictDialogPage(publicPage).replace()
+    const lookedUp = await lookupOnReplace({
+      page: publicPage,
+      endpoint: FILES_METADATA,
+      name,
+      replace: async () => {
+        await visitor.uploadFiles(textFile(name, 'second'))
+        await new UploadConflictDialogPage(publicPage).replace()
+      }
+    })
 
-    expect(await lookedUpPath(lookup)).toBe(`/${folder}/${name}`)
+    expect(lookedUp).toBe(`/${folder}/${name}`)
     await expect
       .poll(() => fetchFileContent({ instance: ALICE.instance, fileId }))
       .toBe('second')
