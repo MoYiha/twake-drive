@@ -81,14 +81,20 @@ test.describe('Paths of a share in a folder of its owner', () => {
   }) => {
     const driveName = `Nested drive ${stamp()}`
     const name = `drive-${stamp()}.txt`
+    let fileId = ''
     await createAndShareFolderWithBob(alicePage, aliceDrive, driveName, {
       parentId,
       seed: async () => {
-        await aliceDrive.uploadFiles(textFile(name, 'first'))
-        await aliceDrive.row(name).waitVisible()
+        const folderId = new URL(alicePage.url()).hash.split('/').pop()
+        if (!folderId) throw new Error(`No folder id for ${driveName}`)
+        fileId = await createFile({
+          instance: ALICE.instance,
+          name,
+          content: 'first',
+          parentId: folderId
+        })
       }
     })
-    const fileId = await aliceDrive.row(name).fileId()
 
     await openSharedDrive(bobPage, USERS.bob, bobDrive, driveName)
     await bobDrive.row(name).waitVisible()
