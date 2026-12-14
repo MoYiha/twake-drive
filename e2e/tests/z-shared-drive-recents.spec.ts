@@ -104,6 +104,14 @@ test.describe.serial('Shared drive files in Recents (recipient)', () => {
       await sidebar.goToRecent()
       await bobPage.waitForURL(/\/recent/)
       await bobDrive.row(BOB_DRIVE_FILE_NAME).waitVisible({ timeout: 25_000 })
+      // A file at the root of the drive shows the drive as its parent.
+      // MidEllipsis puts invisible U+200E marks in the text.
+      const driveFileCell = bobDrive.row(BOB_DRIVE_FILE_NAME).cell
+      await expect
+        .poll(async () =>
+          (await driveFileCell.textContent())?.replaceAll('\u200e', '')
+        )
+        .toContain(DRIVE_NAME)
       await bobDrive.row(BOB_LOCAL_FILE_NAME).open()
 
       const viewer = new FileViewerPage(bobPage)
