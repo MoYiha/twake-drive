@@ -46,11 +46,15 @@ const DOCX_MIME =
   'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
 
 /** Alice shares the folder with Bob from inside it: a shared drive. */
-const shareWithBob = async (
-  alicePage: Page,
-  aliceDrive: DrivePage,
+const shareWithBob = async ({
+  alicePage,
+  aliceDrive,
+  folderId
+}: {
+  alicePage: Page
+  aliceDrive: DrivePage
   folderId: string
-): Promise<void> => {
+}): Promise<void> => {
   await alicePage.goto(`${ALICE.appUrl}/#/folder/${folderId}`)
   const modal = await aliceDrive.openShareModal()
   await modal.addMember(USERS.bob.email)
@@ -100,7 +104,7 @@ test.describe
     bobPage,
     bobDrive
   }) => {
-    await shareWithBob(alicePage, aliceDrive, rootId)
+    await shareWithBob({ alicePage, aliceDrive, folderId: rootId })
     await waitForSharingRow(bobPage, USERS.bob, bobDrive, DRIVE)
   })
 
@@ -400,7 +404,7 @@ test.describe
     bobPage,
     bobDrive
   }) => {
-    await shareWithBob(alicePage, aliceDrive, rootId)
+    await shareWithBob({ alicePage, aliceDrive, folderId: rootId })
     await waitForSharingRow(bobPage, USERS.bob, bobDrive, DRIVE)
   })
 
